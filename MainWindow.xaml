@@ -1,0 +1,261 @@
+<Window x:Class="BatteryCard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:BatteryCard"
+        Width="{DynamicResource CardWidth}" MaxHeight="{DynamicResource MaxCardHeight}"
+        SizeToContent="Height" WindowStartupLocation="Manual" WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent" ShowInTaskbar="True"
+        Title="BatteryCard · 设备电量" Icon="BatteryCard.ico" FontFamily="{StaticResource InterfaceFont}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LineHeight" Value="17" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+      <Setter Property="Margin" Value="4,0,0,7" />
+    </Style>
+    <Style x:Key="MeasureText" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding State.Tone}" Value="Charging">
+          <Setter Property="Foreground" Value="{DynamicResource BatteryCharging}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State.Tone}" Value="Low">
+          <Setter Property="Foreground" Value="{DynamicResource BatteryLow}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State.Tone}" Value="Muted">
+          <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="DeviceHeader" TargetType="ToggleButton">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="RowSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource HoverFill}" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource HoverFill}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource PressedFill}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="RowSurface" Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="DeviceDisclosure" TargetType="local:DeviceExpander">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="local:DeviceExpander">
+            <StackPanel>
+              <ToggleButton Style="{StaticResource DeviceHeader}" Content="{TemplateBinding Header}"
+                            AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
+                            IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
+              <ContentPresenter x:Name="DetailHost" Visibility="Collapsed" Opacity="0" />
+            </StackPanel>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <DataTemplate x:Key="DeviceRow">
+      <local:DeviceExpander x:Name="DeviceRowExpander" Style="{StaticResource DeviceDisclosure}"
+                            Expanded="DeviceExpanded" Collapsed="DeviceCollapsed"
+                            AutomationProperties.Name="{Binding State.AccessibleName}">
+        <Expander.Header>
+          <Grid MinHeight="65">
+            <Border x:Name="RowDivider" Height="1" Background="{DynamicResource Separator}"
+                    VerticalAlignment="Top" Margin="70,0,14,0" />
+            <Grid Margin="12,8,12,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="57" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="18" />
+              </Grid.ColumnDefinitions>
+              <Image Source="{Binding State.Artwork}" Width="47" Height="45" Stretch="Uniform"
+                     HorizontalAlignment="Left" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+              <StackPanel Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding State.Name}" ToolTip="{Binding State.Name}" TextTrimming="CharacterEllipsis"
+                           FontSize="15" FontWeight="SemiBold" LineHeight="20" />
+                <TextBlock x:Name="ModelText" Text="{Binding State.Model}" ToolTip="{Binding State.Model}"
+                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedColor}"
+                           FontSize="12" LineHeight="17" Margin="0,2,0,0" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                          ToolTip="{Binding State.BatteryDescription}">
+                <Path Width="10" Height="13" Margin="0,0,5,0" Stretch="Uniform" VerticalAlignment="Center"
+                      Data="{StaticResource ChargingIcon}" Fill="{DynamicResource BatteryCharging}"
+                      Visibility="{Binding State.ChargingIndicator}" />
+                <TextBlock Text="{Binding State.Value}" FontFamily="{StaticResource TitleFont}" FontSize="18"
+                           FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Style="{StaticResource MeasureText}" />
+              </StackPanel>
+              <Path x:Name="DetailsArrow" Grid.Column="3" Data="M 1,1 L 5,5 L 9,1"
+                    Margin="8,0,0,0" Stroke="{DynamicResource MutedColor}" StrokeThickness="1.35"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                    VerticalAlignment="Center" HorizontalAlignment="Center" />
+            </Grid>
+          </Grid>
+        </Expander.Header>
+      </local:DeviceExpander>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding ElementName=DeviceRowExpander, Path=IsExpanded}" Value="True">
+          <Setter TargetName="DetailsArrow" Property="Data" Value="M 1,5 L 5,1 L 9,5" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State.Model}" Value="">
+          <Setter TargetName="ModelText" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State.ShowDivider}" Value="False">
+          <Setter TargetName="RowDivider" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+    <Style x:Key="DeviceListStyle" TargetType="ItemsControl">
+      <Setter Property="ItemTemplate" Value="{StaticResource DeviceRow}" />
+    </Style>
+    <Style x:Key="DeviceGroup" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource ListFill}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CardEdge}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="3" />
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="Card" Margin="11,8,11,15" TextElement.Foreground="{DynamicResource TextColor}">
+    <Border CornerRadius="27" Background="{DynamicResource CardFill}" IsHitTestVisible="False">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="25" ShadowDepth="5" Opacity="{DynamicResource ShadowOpacity}" Color="#172F64" />
+      </Border.Effect>
+    </Border>
+    <Border CornerRadius="27" Background="{DynamicResource CardFill}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1">
+      <Grid SizeChanged="CardFrameSized">
+        <Grid.LayoutTransform>
+          <ScaleTransform ScaleX="{DynamicResource InterfaceScale}" ScaleY="{DynamicResource InterfaceScale}" />
+        </Grid.LayoutTransform>
+        <ScrollViewer x:Name="DeviceScroll" MaxHeight="628" VerticalScrollBarVisibility="Hidden"
+                      HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" ScrollChanged="DeviceScrollChanged"
+                      AutomationProperties.Name="设备列表">
+          <StackPanel Margin="16,0">
+            <Border Height="{Binding ActualHeight, ElementName=TopChrome}" />
+            <StackPanel x:Name="CloudSection" Visibility="Collapsed">
+              <TextBlock Text="iCloud 设备" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
+              <Border Style="{StaticResource DeviceGroup}">
+                <ItemsControl x:Name="CloudDeviceList" Style="{StaticResource DeviceListStyle}"
+                            AutomationProperties.Name="iCloud 设备" />
+              </Border>
+            </StackPanel>
+            <StackPanel x:Name="AirPodsSection" Visibility="Collapsed">
+              <TextBlock Text="AirPods" Style="{StaticResource SectionTitle}" AutomationProperties.HeadingLevel="Level2" />
+              <Border Style="{StaticResource DeviceGroup}">
+                <ItemsControl x:Name="AirPodsDeviceList" Style="{StaticResource DeviceListStyle}"
+                            AutomationProperties.Name="AirPods" />
+              </Border>
+            </StackPanel>
+            <Border x:Name="EmptyMessage" CornerRadius="18" Padding="16,24" Background="{DynamicResource ListFill}">
+              <StackPanel>
+                <Path Data="{StaticResource BatteryIcon}" Stroke="{DynamicResource AccentColor}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" />
+                <TextBlock Text="还没有设备电量" HorizontalAlignment="Center" Margin="0,10,0,4"
+                           FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Text="连接 iCloud，或在电脑附近打开 AirPods 充电盒。" TextWrapping="Wrap"
+                           TextAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedColor}" />
+              </StackPanel>
+            </Border>
+            <Border Height="{Binding ActualHeight, ElementName=BottomChrome}" />
+          </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel VerticalAlignment="Top" LastChildFill="False">
+          <Grid x:Name="TopChrome" DockPanel.Dock="Top" ClipToBounds="True" SizeChanged="ChromeSized">
+          <Rectangle x:Name="TopBackdrop" Visibility="{DynamicResource Translucency}" IsHitTestVisible="False" Opacity="0">
+            <Rectangle.Effect><BlurEffect Radius="9" RenderingBias="Performance" /></Rectangle.Effect>
+          </Rectangle>
+          <Border Background="{DynamicResource ChromeFill}"
+                  CornerRadius="26,26,0,0" Padding="20,15,16,14">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Border Background="Transparent" MouseLeftButtonDown="DragHeader">
+                <TextBlock Text="设备电量" FontFamily="{StaticResource TitleFont}" FontSize="30" LineHeight="35"
+                           FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+              </Border>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="RefreshButton" Margin="0,0,5,0" Style="{StaticResource IconButton}" Click="RefreshClick"
+                        ToolTip="刷新电量" AutomationProperties.Name="刷新电量">
+                  <Canvas Width="24" Height="24" RenderTransformOrigin="0.5,0.5">
+                    <Canvas.RenderTransform><RotateTransform x:Name="RefreshRotation" /></Canvas.RenderTransform>
+                    <Path Data="{StaticResource RefreshIcon}" Stroke="{DynamicResource TextColor}" StrokeThickness="1.65"
+                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                  </Canvas>
+                </Button>
+                <Button Margin="0,0,5,0" Style="{StaticResource IconButton}" Click="MinimizeClick"
+                        ToolTip="最小化到任务栏" AutomationProperties.Name="最小化到任务栏">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="M 7,12 H 17" Stroke="{DynamicResource TextColor}" StrokeThickness="1.65"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                  </Canvas>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Click="CloseClick"
+                        ToolTip="关闭电量卡片" AutomationProperties.Name="关闭电量卡片">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="{StaticResource CloseIcon}" Stroke="{DynamicResource TextColor}" StrokeThickness="1.65"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                  </Canvas>
+                </Button>
+              </StackPanel>
+            </Grid>
+          </Border>
+          </Grid>
+          <Rectangle x:Name="TopScrollEdge" DockPanel.Dock="Top" Height="12" Fill="{DynamicResource TopFade}"
+                     IsHitTestVisible="False" Opacity="0" />
+        </DockPanel>
+
+        <DockPanel VerticalAlignment="Bottom" LastChildFill="False">
+          <Grid x:Name="BottomChrome" DockPanel.Dock="Bottom" ClipToBounds="True" SizeChanged="ChromeSized">
+          <Rectangle x:Name="BottomBackdrop" Visibility="{DynamicResource Translucency}" IsHitTestVisible="False" Opacity="0">
+            <Rectangle.Effect><BlurEffect Radius="9" RenderingBias="Performance" /></Rectangle.Effect>
+          </Rectangle>
+          <Border Background="{DynamicResource ChromeFill}"
+                  CornerRadius="0,0,26,26" Padding="19,9,16,13">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,10,0" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource MutedColor}">
+                <TextBlock x:Name="CloudStatus" Visibility="Collapsed" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="BluetoothStatus" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+              </StackPanel>
+              <Button x:Name="CloudButton" Grid.Column="1" VerticalAlignment="Center" Content="连接 iCloud"
+                      Style="{StaticResource QuietButton}" Background="{DynamicResource SymbolFill}"
+                      Foreground="{DynamicResource AccentColor}" Click="CloudClick" />
+            </Grid>
+          </Border>
+          </Grid>
+          <Rectangle x:Name="BottomScrollEdge" DockPanel.Dock="Bottom" Height="12" Fill="{DynamicResource BottomFade}"
+                     IsHitTestVisible="False" Opacity="0" />
+        </DockPanel>
+        <Border x:Name="ModalScrim" Background="#63141C32" Visibility="Collapsed" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
